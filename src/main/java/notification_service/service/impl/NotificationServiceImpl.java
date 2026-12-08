@@ -6,14 +6,14 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.context.ApplicationEventPublisher;
+import notification_service.outbox.NotificationOutbox;
+import notification_service.outbox.NotificationOutboxRepository;
 
 import notification_service.dto.request.NotificationRequestDTO;
 import notification_service.dto.response.NotificationResponseDTO;
 import notification_service.entity.Notification;
 import notification_service.enums.NotificationStatus;
 import notification_service.enums.NotificationChannel;
-import notification_service.event.NotificationCreatedEvent;
 import notification_service.repository.NotificationRepository;
 import notification_service.service.NotificationService;
 
@@ -24,7 +24,7 @@ public class NotificationServiceImpl
 
     private final NotificationRepository notificationRepository;
 
-    private final ApplicationEventPublisher eventPublisher;
+    private final NotificationOutboxRepository outboxRepository;
 
     @Override
     @Transactional
@@ -48,11 +48,7 @@ public class NotificationServiceImpl
         if (savedNotification.getChannel()
                 == NotificationChannel.EMAIL) {
 
-            eventPublisher.publishEvent(
-                    new NotificationCreatedEvent(
-                            savedNotification.getId()
-                    )
-            );
+            outboxRepository.save(new NotificationOutbox(savedNotification.getId()));
         }
 
         return NotificationResponseDTO.builder()

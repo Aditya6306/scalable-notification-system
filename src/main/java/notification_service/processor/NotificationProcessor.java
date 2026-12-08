@@ -41,9 +41,11 @@ public class NotificationProcessor {
                     "Real delivery is not implemented for this channel");
         }
 
+        if (notificationRepository.claim(notificationId, NotificationStatus.PENDING,
+                NotificationStatus.PROCESSING) == 0) {
+            return;
+        }
         notification.setStatus(NotificationStatus.PROCESSING);
-
-        notificationRepository.save(notification);
 
         try {
 
@@ -55,6 +57,7 @@ public class NotificationProcessor {
         } catch (Exception exception) {
 
             notification.setStatus(NotificationStatus.FAILED);
+            notification.setFailureReason(exception.getClass().getSimpleName());
 
             notificationRepository.save(notification);
 
