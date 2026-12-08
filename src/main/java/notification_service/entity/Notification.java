@@ -42,6 +42,10 @@ public class Notification {
     private LocalDateTime createdAt;
 
     private LocalDateTime sentAt;
+    private LocalDateTime nextRetryAt;
+    private LocalDateTime processingStartedAt;
+    private LocalDateTime deadLetterPublishedAt;
+    private Boolean deadLetterPending;
 
     @Column(columnDefinition = "TEXT")
     private String failureReason;

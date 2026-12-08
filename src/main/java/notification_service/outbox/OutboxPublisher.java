@@ -23,7 +23,7 @@ public class OutboxPublisher {
         for (NotificationOutbox event : repository.findTop20ByPublishedFalseOrderByCreatedAtAsc()) {
             String id = event.getNotificationId().toString();
             try {
-                kafkaTemplate.send(topic, id, id).get(35, TimeUnit.SECONDS);
+                kafkaTemplate.send(topic, id, id).get(65, TimeUnit.SECONDS);
                 event.markPublished();
                 repository.save(event);
                 log.info("Published notification {}", id);
@@ -31,7 +31,7 @@ public class OutboxPublisher {
                 Thread.currentThread().interrupt();
                 return;
             } catch (Exception ex) {
-                log.warn("Outbox publish failed for {}: {}", id, ex.getClass().getSimpleName());
+                log.warn("Outbox publish failed for {}", id, ex);
                 return;
             }
         }

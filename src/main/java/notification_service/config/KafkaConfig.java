@@ -14,4 +14,8 @@ public class KafkaConfig {
     public NewTopic emailTopic(@Value("${notification.kafka.email-topic}") String topic) {
         return TopicBuilder.name(topic).partitions(3).replicas(1).build();
     }
+    @Bean
+    public NewTopic emailDeadLetterTopic(@Value("${notification.kafka.dlq-topic:notification.email.dlq}") String topic) {
+        return TopicBuilder.name(topic).partitions(3).replicas(1).build();
+    }
 }
