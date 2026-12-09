@@ -21,4 +21,7 @@ public class NotificationRequestDTO {
 
     @NotBlank(message = "Message is required")
     private String message;
+    private java.time.LocalDateTime scheduledAt;
+    @jakarta.validation.constraints.Size(max=128)
+    private String requestKey;
 }

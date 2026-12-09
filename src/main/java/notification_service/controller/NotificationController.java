@@ -27,11 +27,33 @@ public class NotificationController {
 
     @PostMapping("/{id}/retry")
     public ResponseEntity<Void> retry(@PathVariable UUID id) {
-        if (notificationRepository.retryFailed(id, NotificationStatus.PENDING, NotificationStatus.FAILED, NotificationChannel.EMAIL, LocalDateTime.now()) == 1) {
+        if (notificationRepository.retryFailed(id, NotificationStatus.PENDING, NotificationStatus.FAILED, notification_service.security.TenantContext.current(), NotificationChannel.EMAIL, LocalDateTime.now()) == 1) {
             return ResponseEntity.accepted().build();
         }
         return ResponseEntity.status(HttpStatus.CONFLICT).build();
     }
+
+    @GetMapping("/{id}")
+    public java.util.Map<String,Object> status(@PathVariable UUID id) {
+        var n = notificationRepository.findById(id).filter(v -> notification_service.security.TenantContext.current().equals(v.getTenantId()) || (v.getTenantId() == null && "local".equals(notification_service.security.TenantContext.current()))).orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND));
+        java.util.Map<String,Object> result = new java.util.LinkedHashMap<>();
+        result.put("notificationId", n.getId());
+        result.put("status", n.getStatus());
+        result.put("retryCount", n.getRetryCount());
+        result.put("nextRetryAt", n.getNextRetryAt());
+        return result;
+    }
+
+    @PostMapping("/bulk")
+    public ResponseEntity<java.util.List<NotificationResponseDTO>> bulk(@RequestBody @Valid java.util.List<@Valid NotificationRequestDTO> requests) {
+        if (requests.isEmpty() || requests.size() > 100) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Batch size must be 1-100");
+        var result = new java.util.ArrayList<NotificationResponseDTO>();
+        for (var request : requests) result.add(notificationService.createNotification(request));
+        return ResponseEntity.accepted().body(result);
+    }
+
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ResponseEntity<Void> conflict() { return ResponseEntity.status(HttpStatus.CONFLICT).build(); }
 
     @PostMapping
     public ResponseEntity<NotificationResponseDTO> createNotification(

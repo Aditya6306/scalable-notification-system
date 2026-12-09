@@ -9,7 +9,7 @@ import notification_service.enums.NotificationStatus;
 import notification_service.enums.NotificationChannel;
 
 @Entity
-@Table(name = "notifications")
+@Table(name = "notifications", uniqueConstraints = @UniqueConstraint(name = "uk_tenant_request", columnNames = {"tenant_id","request_key"}), indexes = @Index(name = "idx_notification_due", columnList = "status,next_retry_at"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -38,6 +38,12 @@ public class Notification {
     private NotificationStatus status;
 
     private int retryCount;
+    @Column(name="tenant_id", length=64)
+    private String tenantId;
+    @Column(name="request_key", length=128)
+    private String requestKey;
+    private String requestHash;
+    private LocalDateTime scheduledAt;
 
     private LocalDateTime createdAt;
 

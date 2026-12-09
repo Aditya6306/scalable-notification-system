@@ -23,6 +23,12 @@ public class RetryScheduler {
     @Value("${notification.kafka.dlq-topic:notification.email.dlq}")
     private String dlqTopic;
 
+    @Scheduled(fixedDelayString = "${notification.recovery.poll-ms:30000}")
+    public void recoverStale() {
+        int count = repository.recoverStale(NotificationStatus.FAILED, NotificationStatus.PROCESSING, LocalDateTime.now().minusMinutes(10));
+        if (count > 0) log.warn("Recovered {} uncertain deliveries for manual review", count);
+    }
+
     @Scheduled(fixedDelayString = "${notification.retry.poll-ms:2000}")
     public void retryDue() {
         for (Notification notification : repository.findTop20ByStatusAndNextRetryAtLessThanEqualOrderByNextRetryAtAsc(

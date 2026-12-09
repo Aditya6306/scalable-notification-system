@@ -31,7 +31,24 @@ public class NotificationServiceImpl
     public NotificationResponseDTO createNotification(
             NotificationRequestDTO request) {
 
+        String tenant = notification_service.security.TenantContext.current();
+        if (request.getChannel() != NotificationChannel.EMAIL) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Only EMAIL is enabled");
+        String hash = notification_service.security.TenantContext.hash(java.util.Arrays.asList(request.getRecipient(), request.getChannel(), request.getSubject(), request.getMessage(), request.getScheduledAt()).toString());
+        if (request.getRequestKey() != null) {
+            var existing = notificationRepository.findByTenantIdAndRequestKey(tenant, request.getRequestKey());
+            if (existing.isPresent()) {
+                var n = existing.get();
+                if (!hash.equals(n.getRequestHash())) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT, "Request key already used");
+                return NotificationResponseDTO.builder().notificationId(n.getId()).status(n.getStatus()).createdAt(n.getCreatedAt()).build();
+            }
+        }
         Notification notification = Notification.builder()
+                .tenantId(tenant)
+                .requestKey(request.getRequestKey())
+                .requestHash(hash)
+                .scheduledAt(request.getScheduledAt())
+                .nextRetryAt(request.getScheduledAt())
+                .deadLetterPending(false)
                 .recipient(request.getRecipient())
                 .channel(request.getChannel())
                 .subject(request.getSubject())
@@ -46,7 +63,7 @@ public class NotificationServiceImpl
 
         // Currently only EMAIL supports real delivery.
         if (savedNotification.getChannel()
-                == NotificationChannel.EMAIL) {
+                == NotificationChannel.EMAIL && request.getScheduledAt() == null) {
 
             outboxRepository.save(new NotificationOutbox(savedNotification.getId()));
         }

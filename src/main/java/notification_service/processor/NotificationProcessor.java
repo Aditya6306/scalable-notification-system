@@ -53,8 +53,7 @@ public class NotificationProcessor {
                 NotificationStatus.PROCESSING, LocalDateTime.now()) == 0) {
             return;
         }
-        notification.setStatus(NotificationStatus.PROCESSING);
-        notification.setProcessingStartedAt(LocalDateTime.now());
+        notification = notificationRepository.findById(notificationId).orElseThrow();
 
         try {
 
@@ -95,6 +94,7 @@ public class NotificationProcessor {
         notification.setNextRetryAt(null);
         notification.setProcessingStartedAt(null);
         notification.setFailureReason(null);
+        notification.setDeadLetterPending(false);
 
         notificationRepository.save(notification);
 
